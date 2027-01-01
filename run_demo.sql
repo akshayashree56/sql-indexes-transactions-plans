@@ -1,6 +1,11 @@
 .timer on
 
--- Create the orders table
+-- ==========================================
+-- TASK 03: INDEXES, TRANSACTIONS AND PLANS
+-- Database: SQLite
+-- ==========================================
+
+-- 1. CREATE TABLE
 DROP TABLE IF EXISTS orders;
 
 CREATE TABLE orders (
@@ -9,7 +14,7 @@ CREATE TABLE orders (
     amount INTEGER NOT NULL
 );
 
--- Insert 200,000 sample records
+-- 2. INSERT 200,000 SAMPLE RECORDS
 WITH RECURSIVE seq(x) AS (
     SELECT 1
     UNION ALL
@@ -21,19 +26,60 @@ SELECT
     (x % 500) + 10
 FROM seq;
 
--- BEFORE creating an index
+-- Verify total records
+SELECT COUNT(*) AS total_orders FROM orders;
+
+-- 3. QUERY PLAN BEFORE INDEXING
 EXPLAIN QUERY PLAN
 SELECT * FROM orders
 WHERE customer_email = 'user42199@example.com';
 
-SELECT COUNT(*) FROM orders
+-- Execute query before indexing
+SELECT COUNT(*) AS matches_before_index
+FROM orders
 WHERE customer_email = 'user42199@example.com';
 
--- Create an index
+-- 4. CREATE INDEX
 CREATE INDEX idx_orders_customer_email
 ON orders(customer_email);
 
--- AFTER creating an index
+ANALYZE;
+
+-- 5. QUERY PLAN AFTER INDEXING
 EXPLAIN QUERY PLAN
 SELECT * FROM orders
-WHERE customer
+WHERE customer_email = 'user42199@example.com';
+
+-- Execute query after indexing
+SELECT COUNT(*) AS matches_after_index
+FROM orders
+WHERE customer_email = 'user42199@example.com';
+
+-- 6. TRANSACTION ROLLBACK DEMONSTRATION
+
+-- Check original record
+SELECT * FROM orders WHERE id = 1;
+
+-- Begin transaction
+BEGIN TRANSACTION;
+
+-- Delete a record temporarily
+DELETE FROM orders WHERE id = 1;
+
+-- Verify record is temporarily deleted
+SELECT COUNT(*) AS records_during_transaction
+FROM orders WHERE id = 1;
+
+-- Roll back the transaction
+ROLLBACK;
+
+-- Verify record is restored
+SELECT COUNT(*) AS records_after_rollback
+FROM orders WHERE id = 1;
+
+-- 7. FINAL VERIFICATION
+SELECT COUNT(*) AS final_total_orders FROM orders;
+
+-- ==========================================
+-- END OF TASK 03
+-- ==========================================
